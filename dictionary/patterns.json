@@ -1,0 +1,62 @@
+{
+  "contractions": [
+    {"full": "it is", "contracted": "it's", "severity": "low"},
+    {"full": "it has", "contracted": "it's", "severity": "low"},
+    {"full": "do not", "contracted": "don't", "severity": "low"},
+    {"full": "does not", "contracted": "doesn't", "severity": "low"},
+    {"full": "did not", "contracted": "didn't", "severity": "low"},
+    {"full": "is not", "contracted": "isn't", "severity": "low"},
+    {"full": "are not", "contracted": "aren't", "severity": "low"},
+    {"full": "was not", "contracted": "wasn't", "severity": "low"},
+    {"full": "were not", "contracted": "weren't", "severity": "low"},
+    {"full": "will not", "contracted": "won't", "severity": "low"},
+    {"full": "would not", "contracted": "wouldn't", "severity": "low"},
+    {"full": "could not", "contracted": "couldn't", "severity": "low"},
+    {"full": "should not", "contracted": "shouldn't", "severity": "low"},
+    {"full": "cannot", "contracted": "can't", "severity": "low"},
+    {"full": "can not", "contracted": "can't", "severity": "low"},
+    {"full": "I am", "contracted": "I'm", "severity": "low"},
+    {"full": "they are", "contracted": "they're", "severity": "low"}
+  ],
+  "structural_rules": [
+    {
+      "id": "em_dash_overuse",
+      "description": "Too many em dashes — can make writing feel choppy",
+      "pattern": "—",
+      "threshold_per_500_words": 2,
+      "severity": "low",
+      "message": "You're using a lot of em dashes ({count} in {words} words). Try varying your punctuation — use commas, parentheses, or just start a new sentence."
+    },
+    {
+      "id": "paragraph_uniformity",
+      "description": "All paragraphs roughly the same length looks robotic",
+      "cv_threshold": 0.2,
+      "min_paragraphs": 4,
+      "severity": "medium",
+      "message": "Your paragraphs are suspiciously uniform in length (CV={cv:.2f}). Natural writing has more variety — try mixing short punchy paragraphs with longer ones."
+    },
+    {
+      "id": "triple_list_abuse",
+      "description": "Overuse of 'X, Y, and Z' three-item lists",
+      "pattern": "\\w+,\\s+\\w+,?\\s+and\\s+\\w+",
+      "threshold": 2,
+      "severity": "low",
+      "message": "You've used the 'X, Y, and Z' three-item list pattern {count} times. This is a common AI writing pattern — try varying your list lengths."
+    },
+    {
+      "id": "hedge_overuse",
+      "description": "Too many hedging words weakens your writing",
+      "words": ["while", "although", "however", "that said", "on the other hand", "to some extent", "in some ways", "arguably"],
+      "threshold_per_500_words": 4,
+      "severity": "medium",
+      "message": "Heavy hedging detected ({count} hedges in {words} words). Your writing sounds uncertain — take a stance and be direct."
+    },
+    {
+      "id": "repeated_sentence_starts",
+      "description": "Starting consecutive sentences with the same word",
+      "min_consecutive": 3,
+      "severity": "medium",
+      "message": "You started {count} consecutive sentences with '{word}'. Mix up your sentence openings for more natural flow."
+    }
+  ]
+}

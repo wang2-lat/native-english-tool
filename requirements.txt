@@ -1,0 +1,6 @@
+fastapi>=0.100.0
+uvicorn[standard]
+jinja2
+python-dotenv
+httpx
+pytest

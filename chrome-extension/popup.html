@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 420px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #fff;
+      color: #1d1d1f;
+    }
+    .header {
+      padding: 14px 16px;
+      border-bottom: 1px solid #e8e8e8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header h1 {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    select {
+      padding: 4px 8px;
+      border: 1px solid #d2d2d7;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #fff;
+    }
+    .btn {
+      padding: 5px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-primary { background: #0071e3; color: #fff; }
+    .btn-primary:hover { background: #0077ED; }
+    .btn-fix { background: #30d158; color: #fff; }
+    .btn-fix:hover { background: #28a745; }
+    .btn-fix:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sel { background: #5e5ce6; color: #fff; }
+    .btn-sel:hover { background: #4a48c4; }
+
+    textarea {
+      width: 100%;
+      height: 160px;
+      padding: 12px;
+      border: none;
+      border-bottom: 1px solid #e8e8e8;
+      font-size: 13px;
+      line-height: 1.6;
+      resize: vertical;
+      font-family: inherit;
+      outline: none;
+    }
+    .result-area {
+      padding: 12px;
+      min-height: 120px;
+      max-height: 260px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    .placeholder { color: #86868b; font-style: italic; }
+    .issue-hl {
+      cursor: pointer;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+    .issue-hl.severity-high { background: #ffebee; border-bottom: 2px solid #f44336; }
+    .issue-hl.severity-medium { background: #fff3e0; border-bottom: 2px solid #ff9800; }
+    .issue-hl.severity-low { background: #fffde7; border-bottom: 2px solid #ffc107; }
+
+    .score-bar {
+      display: none;
+      padding: 10px 16px;
+      background: #f8f8fa;
+      font-size: 12px;
+    }
+    .score-bar.visible { display: flex; align-items: center; gap: 12px; }
+    .score-num { font-size: 22px; font-weight: 700; }
+    .sev-chips { display: flex; gap: 10px; }
+    .sev-chip { display: flex; align-items: center; gap: 3px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.h { background: #f44336; }
+    .dot.m { background: #ff9800; }
+    .dot.l { background: #ffc107; }
+
+    .tip {
+      display: none;
+      position: fixed;
+      background: #1d1d1f;
+      color: #fff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+      max-width: 300px;
+      z-index: 99999;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .tip.visible { display: block; }
+    .tip .cat { background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 3px; font-size: 10px; }
+    .tip .expl { color: #bbb; margin: 4px 0 8px; }
+    .tip .reps { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tip .rep-btn {
+      background: #0071e3; color: #fff; border: none;
+      padding: 3px 10px; border-radius: 5px; font-size: 11px; cursor: pointer;
+    }
+    .tip .rep-btn:hover { background: #0077ED; }
+    .tip .rep-btn.del { background: #ff453a; }
+
+    .warnings { padding: 0 16px 10px; font-size: 11px; color: #86868b; }
+    .warn-item::before { content: "⚠ "; }
+    .warn-item { padding: 2px 0; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Native English Tool</h1>
+    <div class="controls">
+      <select id="formality">
+        <option value="casual">Casual</option>
+        <option value="formal">Formal</option>
+        <option value="auto">Auto</option>
+      </select>
+      <button class="btn btn-primary" id="analyzeBtn">Analyze</button>
+      <button class="btn btn-fix" id="fixBtn" disabled>Fix All</button>
+    </div>
+  </div>
+
+  <textarea id="input" placeholder="Paste text here, or click 'Analyze Selection' to check selected text on the page..."></textarea>
+
+  <div style="padding:6px 12px;display:flex;gap:6px;">
+    <button class="btn btn-sel" id="selBtn" style="font-size:11px;padding:4px 10px;">Analyze Page Selection</button>
+  </div>
+
+  <div class="result-area" id="result">
+    <span class="placeholder">Results appear here...</span>
+  </div>
+
+  <div class="score-bar" id="scoreBar">
+    <div>
+      <div class="score-num" id="scoreNum">—</div>
+      <div style="font-size:10px;color:#86868b;">score</div>
+    </div>
+    <div class="sev-chips">
+      <span class="sev-chip"><span class="dot h"></span><span id="cntH">0</span></span>
+      <span class="sev-chip"><span class="dot m"></span><span id="cntM">0</span></span>
+      <span class="sev-chip"><span class="dot l"></span><span id="cntL">0</span></span>
+    </div>
+  </div>
+
+  <div class="warnings" id="warnings"></div>
+  <div class="tip" id="tip"></div>
+
+  <script src="dictionary.js"></script>
+  <script src="engine.js"></script>
+  <script>
+    let currentIssues = [];
+    let currentText = '';
+
+    const inputEl = document.getElementById('input');
+    const resultEl = document.getElementById('result');
+    const tipEl = document.getElementById('tip');
+
+    document.getElementById('analyzeBtn').addEventListener('click', doAnalyze);
+    document.getElementById('fixBtn').addEventListener('click', doFixAll);
+    document.getElementById('selBtn').addEventListener('click', doAnalyzeSelection);
+
+    // Ctrl+Enter shortcut
+    inputEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        doAnalyze();
+      }
+    });
+
+    function doAnalyze() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+      currentText = text;
+      const formality = document.getElementById('formality').value;
+      const result = window.NativeEnglish.analyzeText(text, formality);
+      currentIssues = result.issues;
+      renderResult(text, result.issues);
+      renderScore(result.summary, result.warnings);
+      document.getElementById('fixBtn').disabled = result.issues.length === 0;
+    }
+
+    function doFixAll() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+      const formality = document.getElementById('formality').value;
+      const result = window.NativeEnglish.analyzeText(text, formality);
+      const fixed = window.NativeEnglish.applyFixes(text, result.issues);
+      inputEl.value = fixed;
+      currentText = fixed;
+      doAnalyze();
+    }
+
+    async function doAnalyzeSelection() {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab) {
+        chrome.tabs.sendMessage(tab.id, { action: 'analyze-page-selection' });
+      }
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    }
+
+    function renderResult(text, issues) {
+      if (issues.length === 0) {
+        resultEl.innerHTML = '<span class="placeholder" style="color:#30d158;">Looks great! No issues found.</span>';
+        return;
+      }
+
+      const sorted = issues.filter(i => i.type !== 'structural').sort((a, b) => a.start - b.start);
+      let html = '';
+      let lastEnd = 0;
+
+      sorted.forEach((issue, idx) => {
+        if (issue.start > lastEnd) {
+          html += escHtml(text.substring(lastEnd, issue.start));
+        }
+        html += `<span class="issue-hl severity-${issue.severity}" data-idx="${idx}">${escHtml(issue.original)}</span>`;
+        lastEnd = issue.end;
+      });
+      if (lastEnd < text.length) html += escHtml(text.substring(lastEnd));
+
+      resultEl.innerHTML = html;
+
+      // Attach click handlers
+      resultEl.querySelectorAll('.issue-hl').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = parseInt(el.dataset.idx);
+          const sorted = currentIssues.filter(i => i.type !== 'structural').sort((a, b) => a.start - b.start);
+          showTip(el, sorted[idx]);
+        });
+      });
+    }
+
+    function showTip(el, issue) {
+      if (!issue) return;
+      const cat = issue.category.replace(/_/g, ' ');
+      let reps = issue.replacements.map(r => {
+        if (r === '') return `<button class="rep-btn del" data-r="">Remove</button>`;
+        return `<button class="rep-btn" data-r="${r.replace(/"/g, '&quot;')}">${escHtml(r)}</button>`;
+      }).join('');
+
+      tipEl.innerHTML = `
+        <span class="cat">${cat} · ${issue.severity}</span>
+        <div class="expl">${escHtml(issue.explanation)}</div>
+        <div class="reps">${reps}</div>
+      `;
+
+      const rect = el.getBoundingClientRect();
+      tipEl.style.left = Math.min(rect.left, 120) + 'px';
+      tipEl.style.top = (rect.bottom + 4) + 'px';
+      tipEl.classList.add('visible');
+
+      tipEl.querySelectorAll('.rep-btn').forEach(btn => {
+        btn.onclick = (ev) => {
+          ev.stopPropagation();
+          let rep = btn.dataset.r;
+          if (rep && issue.original[0] === issue.original[0].toUpperCase()) {
+            rep = rep[0].toUpperCase() + rep.slice(1);
+          }
+          let newText = currentText.substring(0, issue.start) + rep + currentText.substring(issue.end);
+          newText = newText.replace(/  +/g, ' ').trim();
+          inputEl.value = newText;
+          currentText = newText;
+          tipEl.classList.remove('visible');
+          doAnalyze();
+        };
+      });
+    }
+
+    function renderScore(summary, warnings) {
+      const bar = document.getElementById('scoreBar');
+      bar.classList.add('visible');
+
+      const score = Math.round(summary.score);
+      let color = '#30d158';
+      if (score < 50) color = '#f44336';
+      else if (score < 75) color = '#ff9800';
+
+      document.getElementById('scoreNum').textContent = score;
+      document.getElementById('scoreNum').style.color = color;
+      document.getElementById('cntH').textContent = summary.high;
+      document.getElementById('cntM').textContent = summary.medium;
+      document.getElementById('cntL').textContent = summary.low;
+
+      const warnDiv = document.getElementById('warnings');
+      if (warnings && warnings.length > 0) {
+        warnDiv.innerHTML = warnings.map(w => `<div class="warn-item">${escHtml(w.message)}</div>`).join('');
+      } else {
+        warnDiv.innerHTML = '';
+      }
+    }
+
+    // Hide tooltip on click elsewhere
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.tip') && !e.target.closest('.issue-hl')) {
+        tipEl.classList.remove('visible');
+      }
+    });
+  </script>
+</body>
+</html>
